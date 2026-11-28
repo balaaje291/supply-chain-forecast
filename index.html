@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SupplyVision — Supply Chain &amp; Demand Forecast</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+</head>
+<body>
+  <!-- ───────── Sidebar ───────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <i class="fas fa-cubes"></i>
+        <span class="logo-text">SupplyVision</span>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <i class="fas fa-tachometer-alt"></i><span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="forecast">
+        <i class="fas fa-chart-line"></i><span>Demand Forecast</span>
+      </a>
+      <a href="#" class="nav-item" data-page="inventory">
+        <i class="fas fa-warehouse"></i><span>Inventory</span>
+      </a>
+      <a href="#" class="nav-item" data-page="suppliers">
+        <i class="fas fa-truck"></i><span>Suppliers</span>
+      </a>
+      <a href="#" class="nav-item" data-page="orders">
+        <i class="fas fa-shopping-cart"></i><span>Orders</span>
+      </a>
+      <a href="#" class="nav-item" data-page="analytics">
+        <i class="fas fa-chart-pie"></i><span>Analytics</span>
+      </a>
+      <a href="#" class="nav-item" data-page="alerts">
+        <i class="fas fa-bell"></i><span>Alerts</span>
+        <span class="badge" id="alertBadge">3</span>
+      </a>
+      <a href="#" class="nav-item" data-page="settings">
+        <i class="fas fa-cog"></i><span>Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="avatar">SC</div>
+        <div class="user-details">
+          <span class="user-name">Supply Admin</span>
+          <span class="user-role">Operations Manager</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ───────── Main Content ───────── -->
+  <main class="main-content" id="mainContent">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="pageTitle">Dashboard</h1>
+        <span class="breadcrumb">Home / Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <div class="search-box" id="globalSearchTrigger">
+          <i class="fas fa-search"></i>
+          <input type="text" placeholder="Search products, suppliers... (Ctrl+K)" readonly />
+        </div>
+        <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">
+          <i class="fas fa-moon"></i>
+        </button>
+        <button class="icon-btn notification-btn" aria-label="Notifications">
+          <i class="fas fa-bell"></i>
+          <span class="notif-dot"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Page: Dashboard -->
+    <section class="page active" id="page-dashboard">
+      <!-- KPI Cards -->
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-icon blue"><i class="fas fa-boxes-stacked"></i></div>
+          <div class="kpi-info">
+            <span class="kpi-label">Total Products</span>
+            <span class="kpi-value" id="kpiProducts">1,248</span>
+            <span class="kpi-change up"><i class="fas fa-arrow-up"></i> 5.2% vs last month</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon green"><i class="fas fa-dollar-sign"></i></div>
+          <div class="kpi-info">
+            <span class="kpi-label">Revenue (MTD)</span>
+            <span class="kpi-value" id="kpiRevenue">$2.4M</span>
+            <span class="kpi-change up"><i class="fas fa-arrow-up"></i> 12.8% vs last month</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon orange"><i class="fas fa-truck-fast"></i></div>
+          <div class="kpi-info">
+            <span class="kpi-label">Pending Shipments</span>
+            <span class="kpi-value" id="kpiShipments">342</span>
+            <span class="kpi-change down"><i class="fas fa-arrow-down"></i> 3.1% vs last month</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon red"><i class="fas fa-triangle-exclamation"></i></div>
+          <div class="kpi-info">
+            <span class="kpi-label">Stockout Risk</span>
+            <span class="kpi-value" id="kpiStockout">18</span>
+            <span class="kpi-change down"><i class="fas fa-arrow-down"></i> 2 fewer this week</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts row 1 -->
+      <div class="chart-row">
+        <div class="card chart-card wide">
+          <div class="card-header">
+            <h3>Demand vs Supply Overview</h3>
+            <div class="card-actions">
+              <select id="demandSupplyRange">
+                <option value="6">Last 6 Months</option>
+                <option value="12" selected>Last 12 Months</option>
+                <option value="24">Last 24 Months</option>
+              </select>
+            </div>
+          </div>
+          <canvas id="demandSupplyChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Inventory Distribution</h3>
+          </div>
+          <canvas id="inventoryDonut"></canvas>
+        </div>
+      </div>
+
+      <!-- Charts row 2 -->
+      <div class="chart-row">
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Top 5 Products by Revenue</h3>
+          </div>
+          <canvas id="topProductsChart"></canvas>
+        </div>
+        <div class="card chart-card wide">
+          <div class="card-header">
+            <h3>Order Fulfillment Rate</h3>
+          </div>
+          <canvas id="fulfillmentChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Recent Activity</h3>
+          <a href="#" class="link-btn">View All</a>
+        </div>
+        <div class="activity-list" id="activityList"></div>
+      </div>
+    </section>
+
+    <!-- Page: Demand Forecast -->
+    <section class="page" id="page-forecast">
+      <div class="page-toolbar">
+        <div class="toolbar-left">
+          <select id="forecastProduct">
+            <option value="all">All Products</option>
+            <option value="electronics">Electronics</option>
+            <option value="apparel">Apparel</option>
+            <option value="food">Food & Beverages</option>
+            <option value="automotive">Automotive Parts</option>
+          </select>
+          <select id="forecastModel">
+            <option value="arima">ARIMA</option>
+            <option value="exp-smoothing">Exponential Smoothing</option>
+            <option value="prophet">Prophet</option>
+            <option value="lstm">LSTM Neural Net</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary" id="runForecast"><i class="fas fa-play"></i> Run Forecast</button>
+          <button class="btn btn-outline" id="exportForecast"><i class="fas fa-download"></i> Export</button>
+        </div>
+      </div>
+
+      <!-- Forecast KPIs -->
+      <div class="kpi-row small">
+        <div class="kpi-card mini">
+          <span class="kpi-label">Forecast Accuracy</span>
+          <span class="kpi-value accent">94.2%</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">MAPE</span>
+          <span class="kpi-value">5.8%</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">Bias</span>
+          <span class="kpi-value">-1.2%</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">Forecast Horizon</span>
+          <span class="kpi-value">90 days</span>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="card chart-card full">
+          <div class="card-header">
+            <h3>Demand Forecast — Historical &amp; Projected</h3>
+            <div class="legend-inline">
+              <span class="legend-dot blue"></span> Historical
+              <span class="legend-dot green"></span> Forecast
+              <span class="legend-dot orange-light"></span> Confidence Band
+            </div>
+          </div>
+          <canvas id="forecastMainChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="card chart-card">
+          <div class="card-header"><h3>Seasonality Pattern</h3></div>
+          <canvas id="seasonalityChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header"><h3>Forecast Error Distribution</h3></div>
+          <canvas id="errorDistChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Forecast Table -->
+      <div class="card">
+        <div class="card-header">
+          <h3>Detailed Forecast Data</h3>
+          <input type="text" class="table-search" placeholder="Filter..." />
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="forecastTable">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Product Category</th>
+                <th>Forecasted Demand</th>
+                <th>Lower Bound</th>
+                <th>Upper Bound</th>
+                <th>Confidence</th>
+                <th>Trend</th>
+              </tr>
+            </thead>
+            <tbody id="forecastTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page: Inventory -->
+    <section class="page" id="page-inventory">
+      <div class="page-toolbar">
+        <div class="toolbar-left">
+          <select id="inventoryWarehouse">
+            <option value="all">All Warehouses</option>
+            <option value="wh1">Warehouse East</option>
+            <option value="wh2">Warehouse West</option>
+            <option value="wh3">Warehouse Central</option>
+          </select>
+          <select id="inventoryStatus">
+            <option value="all">All Status</option>
+            <option value="optimal">Optimal</option>
+            <option value="low">Low Stock</option>
+            <option value="overstock">Overstock</option>
+            <option value="critical">Critical</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary"><i class="fas fa-plus"></i> Add Product</button>
+          <button class="btn btn-outline"><i class="fas fa-file-export"></i> Export</button>
+        </div>
+      </div>
+
+      <div class="kpi-row small">
+        <div class="kpi-card mini">
+          <span class="kpi-label">Total SKUs</span>
+          <span class="kpi-value">3,842</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">Inventory Value</span>
+          <span class="kpi-value accent">$12.6M</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">Turnover Rate</span>
+          <span class="kpi-value">6.4x</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">Days of Supply</span>
+          <span class="kpi-value">42</span>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="card chart-card wide">
+          <div class="card-header"><h3>Inventory Levels Over Time</h3></div>
+          <canvas id="inventoryLevelChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header"><h3>Stock Health</h3></div>
+          <canvas id="stockHealthChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Inventory Items</h3>
+          <input type="text" class="table-search" placeholder="Search SKU..." id="inventorySearch" />
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="inventoryTable">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Warehouse</th>
+                <th>Qty On Hand</th>
+                <th>Reorder Point</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span class="table-info">Showing 1-10 of 248 items</span>
+          <div class="pagination" id="inventoryPagination"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page: Suppliers -->
+    <section class="page" id="page-suppliers">
+      <div class="page-toolbar">
+        <div class="toolbar-left">
+          <select>
+            <option>All Regions</option>
+            <option>North America</option>
+            <option>Europe</option>
+            <option>Asia Pacific</option>
+          </select>
+          <select>
+            <option>All Ratings</option>
+            <option>★★★★★</option>
+            <option>★★★★</option>
+            <option>★★★</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary"><i class="fas fa-plus"></i> Add Supplier</button>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="card chart-card">
+          <div class="card-header"><h3>Supplier Performance Scores</h3></div>
+          <canvas id="supplierScoreChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header"><h3>Lead Time Distribution</h3></div>
+          <canvas id="leadTimeChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>Supplier Directory</h3></div>
+        <div class="supplier-grid" id="supplierGrid"></div>
+      </div>
+    </section>
+
+    <!-- Page: Orders -->
+    <section class="page" id="page-orders">
+      <div class="page-toolbar">
+        <div class="toolbar-left">
+          <select id="orderStatus">
+            <option value="all">All Orders</option>
+            <option value="pending">Pending</option>
+            <option value="processing">Processing</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+          </select>
+          <input type="date" id="orderDateFrom" />
+          <input type="date" id="orderDateTo" />
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary"><i class="fas fa-plus"></i> New Order</button>
+        </div>
+      </div>
+
+      <div class="kpi-row small">
+        <div class="kpi-card mini">
+          <span class="kpi-label">Total Orders</span>
+          <span class="kpi-value">1,586</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">Avg Order Value</span>
+          <span class="kpi-value accent">$1,520</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">On-Time Delivery</span>
+          <span class="kpi-value">96.4%</span>
+        </div>
+        <div class="kpi-card mini">
+          <span class="kpi-label">Return Rate</span>
+          <span class="kpi-value">2.1%</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>Order Pipeline</h3></div>
+        <div class="order-pipeline">
+          <div class="pipeline-stage">
+            <div class="stage-count">24</div>
+            <div class="stage-label">Pending</div>
+            <div class="stage-bar pending-bar"></div>
+          </div>
+          <div class="pipeline-arrow"><i class="fas fa-arrow-right"></i></div>
+          <div class="pipeline-stage">
+            <div class="stage-count">38</div>
+            <div class="stage-label">Processing</div>
+            <div class="stage-bar processing-bar"></div>
+          </div>
+          <div class="pipeline-arrow"><i class="fas fa-arrow-right"></i></div>
+          <div class="pipeline-stage">
+            <div class="stage-count">56</div>
+            <div class="stage-label">Shipped</div>
+            <div class="stage-bar shipped-bar"></div>
+          </div>
+          <div class="pipeline-arrow"><i class="fas fa-arrow-right"></i></div>
+          <div class="pipeline-stage">
+            <div class="stage-count">1,468</div>
+            <div class="stage-label">Delivered</div>
+            <div class="stage-bar delivered-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Recent Orders</h3>
+          <input type="text" class="table-search" placeholder="Search order..." />
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Products</th>
+                <th>Total</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page: Analytics -->
+    <section class="page" id="page-analytics">
+      <div class="page-toolbar">
+        <div class="toolbar-left">
+          <select id="analyticsRange">
+            <option value="7d">Last 7 Days</option>
+            <option value="30d" selected>Last 30 Days</option>
+            <option value="90d">Last 90 Days</option>
+            <option value="1y">Last Year</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-outline"><i class="fas fa-download"></i> Download Report</button>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="card chart-card full">
+          <div class="card-header"><h3>Revenue &amp; Cost Trends</h3></div>
+          <canvas id="revenueCostChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-row">
+        <div class="card chart-card">
+          <div class="card-header"><h3>Category Revenue Breakdown</h3></div>
+          <canvas id="categoryRevenueChart"></canvas>
+        </div>
+        <div class="card chart-card">
+          <div class="card-header"><h3>Warehouse Utilization</h3></div>
+          <canvas id="warehouseUtilChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-row">
+        <div class="card chart-card full">
+          <div class="card-header"><h3>Supply Chain Performance Heatmap</h3></div>
+          <div class="heatmap-container" id="heatmapContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Page: Alerts -->
+    <section class="page" id="page-alerts">
+      <div class="page-toolbar">
+        <div class="toolbar-left">
+          <select id="alertType">
+            <option value="all">All Alerts</option>
+            <option value="critical">Critical</option>
+            <option value="warning">Warning</option>
+            <option value="info">Info</option>
+          </select>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-outline" id="markAllRead"><i class="fas fa-check-double"></i> Mark All Read</button>
+        </div>
+      </div>
+      <div class="alerts-list" id="alertsList"></div>
+    </section>
+
+    <!-- Page: Settings -->
+    <section class="page" id="page-settings">
+      <div class="settings-grid">
+        <div class="card settings-card">
+          <h3><i class="fas fa-sliders"></i> Forecast Configuration</h3>
+          <div class="setting-group">
+            <label>Default Model</label>
+            <select><option>ARIMA</option><option>Exponential Smoothing</option><option>Prophet</option><option>LSTM</option></select>
+          </div>
+          <div class="setting-group">
+            <label>Forecast Horizon (days)</label>
+            <input type="number" value="90" min="7" max="365" />
+          </div>
+          <div class="setting-group">
+            <label>Confidence Level</label>
+            <select><option>80%</option><option selected>90%</option><option>95%</option><option>99%</option></select>
+          </div>
+          <div class="setting-group">
+            <label>Auto-Refresh Forecasts</label>
+            <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="card settings-card">
+          <h3><i class="fas fa-bell"></i> Notification Preferences</h3>
+          <div class="setting-group">
+            <label>Low Stock Alerts</label>
+            <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="setting-group">
+            <label>Supplier Delay Alerts</label>
+            <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="setting-group">
+            <label>Forecast Accuracy Drops</label>
+            <label class="toggle"><input type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="setting-group">
+            <label>Email Digest</label>
+            <select><option>Daily</option><option selected>Weekly</option><option>Monthly</option></select>
+          </div>
+        </div>
+
+        <div class="card settings-card">
+          <h3><i class="fas fa-database"></i> Data Sources</h3>
+          <div class="setting-group">
+            <label>ERP System</label>
+            <div class="connection-status connected"><i class="fas fa-check-circle"></i> Connected — SAP S/4HANA</div>
+          </div>
+          <div class="setting-group">
+            <label>WMS</label>
+            <div class="connection-status connected"><i class="fas fa-check-circle"></i> Connected — Manhattan Associates</div>
+          </div>
+          <div class="setting-group">
+            <label>TMS</label>
+            <div class="connection-status disconnected"><i class="fas fa-times-circle"></i> Disconnected</div>
+          </div>
+          <button class="btn btn-primary full-width" style="margin-top:16px"><i class="fas fa-sync"></i> Sync Data Sources</button>
+        </div>
+
+        <div class="card settings-card">
+          <h3><i class="fas fa-palette"></i> Appearance</h3>
+          <div class="setting-group">
+            <label>Theme</label>
+            <select id="themeSelect"><option value="light">Light</option><option value="dark">Dark</option><option value="auto">Auto</option></select>
+          </div>
+          <div class="setting-group">
+            <label>Accent Color</label>
+            <div class="color-options">
+              <button class="color-dot active" style="background:#4f46e5" data-color="indigo"></button>
+              <button class="color-dot" style="background:#0ea5e9" data-color="sky"></button>
+              <button class="color-dot" style="background:#10b981" data-color="emerald"></button>
+              <button class="color-dot" style="background:#f59e0b" data-color="amber"></button>
+              <button class="color-dot" style="background:#ef4444" data-color="red"></button>
+            </div>
+          </div>
+          <div class="setting-group">
+            <label>Compact Mode</label>
+            <label class="toggle"><input type="checkbox" /><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ───────── Global Product Search Modal ───────── -->
+  <div class="search-overlay" id="searchOverlay">
+    <div class="search-modal" id="searchModal">
+      <div class="search-modal-header">
+        <div class="search-input-wrapper">
+          <i class="fas fa-search"></i>
+          <input type="text" id="globalSearchInput" placeholder="Search products by name, SKU, category..." autofocus />
+          <kbd>ESC</kbd>
+        </div>
+        <div class="search-filters">
+          <button class="search-filter-btn active" data-filter="all">All</button>
+          <button class="search-filter-btn" data-filter="inventory">Inventory</button>
+          <button class="search-filter-btn" data-filter="forecast">Forecast</button>
+          <button class="search-filter-btn" data-filter="orders">Orders</button>
+          <button class="search-filter-btn" data-filter="suppliers">Suppliers</button>
+        </div>
+      </div>
+      <div class="search-results" id="searchResults">
+        <div class="search-empty" id="searchEmpty">
+          <i class="fas fa-search"></i>
+          <p>Start typing to search across all products, inventory, forecasts, orders, and suppliers</p>
+          <div class="search-suggestions">
+            <span class="search-suggestion" data-query="Wireless Earbuds">Wireless Earbuds</span>
+            <span class="search-suggestion" data-query="Electronics">Electronics</span>
+            <span class="search-suggestion" data-query="low stock">Low Stock</span>
+            <span class="search-suggestion" data-query="critical">Critical Items</span>
+            <span class="search-suggestion" data-query="TechParts">TechParts Global</span>
+          </div>
+        </div>
+        <div class="search-results-list" id="searchResultsList"></div>
+        <div class="search-no-results" id="searchNoResults" style="display:none">
+          <i class="fas fa-inbox"></i>
+          <p>No results found</p>
+          <span>Try a different search term or filter</span>
+        </div>
+      </div>
+      <div class="search-modal-footer">
+        <div class="search-footer-hint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</div>
+        <div class="search-footer-hint"><kbd>Enter</kbd> Go to item</div>
+        <div class="search-footer-hint"><kbd>ESC</kbd> Close</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────── Product Detail Side Panel ───────── -->
+  <div class="product-panel-overlay" id="productPanelOverlay">
+    <div class="product-panel" id="productPanel">
+      <div class="product-panel-header">
+        <h2 id="productPanelTitle">Product Details</h2>
+        <button class="icon-btn" id="closeProductPanel"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="product-panel-body" id="productPanelBody"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/search.js"></script>
+</body>
+</html>
